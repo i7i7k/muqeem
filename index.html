@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>مقيم — نسخة معالَجة v2 (نموذج للتصميم)</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --gold:#B8973A; --gold-bg:#F5EDD6; --gold-dark:#8A6E22;
+  --ink:#0B0B0B; --ink2:#5C5C5C; --ink3:#A0A0A0;
+  --bg:#F4F2EC; --white:#FFFFFF;
+  --green:#1A9E6A; --green-bg:#E5F7F0;
+  --red:#C43333; --red-bg:#FDEAEA;
+  --blue:#2558D4; --blue-bg:#EEF4FF;
+  --border:rgba(0,0,0,.08); --border2:rgba(0,0,0,.14);
+  --shadow:0 2px 16px rgba(0,0,0,.06); --shadow-lg:0 10px 40px rgba(0,0,0,.14);
+  --radius:16px; --sidebar-w:250px;
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Cairo',sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);min-height:100vh}
+button{cursor:pointer;font-family:'Cairo',sans-serif}
+input,textarea,select{font-family:'Cairo',sans-serif}
+
+/* ===== Fix badge — marks what changed vs v1 ===== */
+.fix{position:relative}
+.fix::before{
+  content:"✓ تمت المعالجة";
+  position:absolute; top:-11px; left:14px;
+  background:var(--green); color:#fff; font-size:10px; font-weight:800;
+  padding:3px 10px; border-radius:100px; box-shadow:var(--shadow); z-index:5;
+}
+
+/* ===== Shell ===== */
+.app-shell{display:grid; grid-template-columns:var(--sidebar-w) 1fr; min-height:100vh}
+@media(max-width:860px){.app-shell{grid-template-columns:1fr}}
+.sidebar{background:var(--ink); display:flex; flex-direction:column; position:sticky; top:0; height:100vh}
+@media(max-width:860px){.sidebar{display:none}}
+.sb-brand{padding:22px 20px; border-bottom:1px solid rgba(255,255,255,.08)}
+.sb-logo{font-size:23px;font-weight:900;color:var(--gold)}
+.sb-tag{font-size:11px;color:rgba(255,255,255,.3)}
+.sb-nav{flex:1;padding:10px;display:flex;flex-direction:column;gap:2px}
+.sb-sec{font-size:10px;font-weight:700;color:rgba(255,255,255,.25);padding:12px 12px 4px}
+.sb-item{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:8px;border:none;background:transparent;color:rgba(255,255,255,.45);font-size:13px;font-weight:600;width:100%;text-align:right}
+.sb-item:hover{background:rgba(255,255,255,.06);color:#fff}
+.sb-item.active{background:rgba(255,255,255,.12);color:#fff;border-right:3px solid var(--gold)}
+.sb-badge{margin-right:auto;background:var(--gold);color:var(--ink);font-size:10px;font-weight:800;padding:2px 7px;border-radius:100px}
+.main{padding:26px 30px;overflow-y:auto}
+@media(max-width:860px){.main{padding:16px}}
+.topbar-mobile{display:none;background:var(--ink);color:#fff;padding:14px 16px;align-items:center;justify-content:space-between}
+@media(max-width:860px){.topbar-mobile{display:flex}}
+.page{display:none}.page.active{display:block}
+.ph-title{font-size:23px;font-weight:900}
+.ph-sub{font-size:13px;color:var(--ink2);margin:4px 0 18px}
+
+/* ===== primitives ===== */
+.card{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);border:1.5px solid var(--border)}
+.card-p{padding:18px 20px}
+.btn{font-weight:800;border:none;border-radius:11px;padding:11px 18px;font-size:14px;display:inline-flex;align-items:center;gap:6px;justify-content:center;transition:.15s}
+.btn-dark{background:var(--ink);color:#fff}.btn-dark:hover{background:#222}
+.btn-gold{background:var(--gold);color:var(--ink)}.btn-gold:hover{background:#c9a94c}
+.btn-ghost{background:transparent;border:1.5px solid var(--border2);color:var(--ink2)}
+.btn-ghost:hover{border-color:var(--ink);color:var(--ink)}
+.btn-sm{font-size:12px;padding:8px 14px}
+.btn-full{width:100%}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.input{width:100%;background:var(--bg);border:1.5px solid var(--border2);border-radius:10px;padding:11px 14px;font-size:14px;color:var(--ink);outline:none}
+.input:focus{border-color:var(--gold)}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:100px;font-size:11px;font-weight:700}
+.badge-green{background:var(--green-bg);color:var(--green)}
+.badge-gold{background:var(--gold-bg);color:var(--gold-dark)}
+.badge-red{background:var(--red-bg);color:var(--red)}
+.badge-blue{background:var(--blue-bg);color:var(--blue)}
+.divider{height:1px;background:var(--border);margin:10px 0}
+.toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--ink);color:#fff;padding:11px 22px;border-radius:100px;font-size:13px;font-weight:600;opacity:0;transition:.3s;z-index:9999;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.tooltip-wrap{position:relative;display:inline-block}
+.tooltip-ic{width:16px;height:16px;border-radius:50%;background:var(--border2);color:var(--ink2);font-size:10px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;cursor:help}
+.tooltip-box{position:absolute;bottom:130%;right:50%;transform:translateX(50%);background:var(--ink);color:#fff;font-size:11px;padding:8px 12px;border-radius:8px;width:200px;text-align:center;opacity:0;pointer-events:none;transition:.15s;z-index:20;line-height:1.5}
+.tooltip-wrap:hover .tooltip-box{opacity:1}
+.chip{padding:6px 14px;border-radius:100px;border:1.5px solid var(--border2);background:#fff;font-size:12px;font-weight:700;color:var(--ink2)}
+.chip.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:200;padding:20px}
+.modal-overlay.show{display:flex}
+.modal{background:#fff;border-radius:18px;max-width:420px;width:100%;max-height:88vh;overflow-y:auto;box-shadow:var(--shadow-lg)}
+
+/* ===== Auth ===== */
+.auth-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.auth-box{width:100%;max-width:400px;background:#fff;border-radius:20px;box-shadow:var(--shadow-lg);overflow:hidden}
+.auth-brand{background:var(--ink);padding:28px 24px;display:flex;justify-content:space-between;align-items:center}
+.auth-body{padding:24px}
+.otp-boxes{display:flex;gap:8px;justify-content:center;margin:16px 0}
+.otp-box{width:44px;height:52px;text-align:center;font-size:20px;font-weight:800;border:1.5px solid var(--border2);border-radius:10px;background:var(--bg)}
+.otp-box:focus{border-color:var(--gold);outline:none}
+
+/* ===== Guest flow ===== */
+.gflow{min-height:60vh;display:flex;flex-direction:column}
+.gs{display:none;flex-direction:column;flex:1;padding:10px}
+.gs.active{display:flex}
+.back-btn{width:36px;height:36px;border-radius:50%;background:#fff;border:1.5px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:var(--shadow);margin-bottom:14px}
+.quick-search{display:flex;gap:8px;max-width:420px;margin:0 auto 26px;width:100%}
+.pulse-wrap{position:relative;display:flex;align-items:center;justify-content:center;margin:20px auto 20px}
+.p-ring{position:absolute;border-radius:50%;border:1.5px solid rgba(0,0,0,.07);animation:pr 2.5s ease-in-out infinite}
+@keyframes pr{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.06);opacity:.3}}
+.cta-btn{width:150px;height:150px;border-radius:50%;background:var(--ink);color:#fff;font-size:26px;font-weight:900;border:none;box-shadow:0 12px 40px rgba(0,0,0,.22);z-index:2}
+.cat-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;max-width:460px;margin:0 auto}
+@media(max-width:500px){.cat-grid{grid-template-columns:1fr 1fr}}
+.cat-item{padding:16px 8px;border-radius:14px;background:#fff;border:1.5px solid var(--border2);display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:var(--shadow)}
+.cat-item.selected{border-color:var(--gold);background:var(--gold-bg)}
+.option-card{display:flex;align-items:flex-start;gap:12px;padding:16px;border-radius:14px;border:1.5px solid var(--border2);background:#fff;margin-bottom:10px;cursor:pointer;text-align:right}
+.option-card:hover{border-color:var(--gold)}
+.option-ic{font-size:22px;width:40px;height:40px;background:var(--bg);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.filter-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.result-card{background:#fff;border-radius:14px;border:1.5px solid var(--border);margin-bottom:10px;overflow:hidden;position:relative}
+.result-card.selected-compare{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold-bg)}
+.compare-bar{position:sticky;bottom:14px;background:var(--ink);border-radius:14px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;color:#fff;margin-top:10px;box-shadow:var(--shadow-lg)}
+.accordion{border:1.5px solid var(--border2);border-radius:12px;overflow:hidden;margin-bottom:10px}
+.accordion-head{padding:13px 16px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;background:var(--bg);font-weight:700;font-size:13px}
+.accordion-body{padding:0 16px;max-height:0;overflow:hidden;transition:.25s;font-size:12px;color:var(--ink2);line-height:1.8}
+.accordion-body.open{padding:12px 16px;max-height:300px}
+.stepper{display:flex;align-items:center;gap:10px}
+.step-btn{width:32px;height:32px;border-radius:8px;border:1.5px solid var(--border2);background:#fff;font-size:16px;font-weight:800}
+.progress-dots{display:flex;gap:6px;justify-content:center;margin-bottom:18px}
+.progress-dots span{width:8px;height:8px;border-radius:50%;background:var(--border2)}
+.progress-dots span.active{background:var(--gold);width:20px;border-radius:100px}
+.card-mock{background:linear-gradient(135deg,#1a1a1a,#000);border-radius:14px;padding:20px;color:#fff;margin-bottom:14px}
+
+/* ===== Dashboard ===== */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+@media(max-width:760px){.kpis{grid-template-columns:1fr 1fr}}
+.kpi{padding:15px 17px}
+.period-filter{display:flex;gap:6px;background:#fff;padding:4px;border-radius:10px;border:1.5px solid var(--border);width:fit-content;margin-bottom:16px}
+.period-btn{padding:7px 16px;border-radius:7px;border:none;background:transparent;font-size:12px;font-weight:700;color:var(--ink2)}
+.period-btn.active{background:var(--ink);color:#fff}
+.req-card{padding:14px 16px;display:flex;gap:12px;align-items:flex-start}
+.req-card+.req-card{border-top:1px solid var(--border)}
+.guest-mini{background:var(--bg);border-radius:10px;padding:10px 12px;margin-top:8px;display:none;font-size:11px}
+.guest-mini.show{display:block}
+.room-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:760px){.room-grid{grid-template-columns:repeat(2,1fr)}}
+.room-tile{padding:13px;border-radius:12px;background:#fff;border:1.5px solid var(--border);cursor:pointer;position:relative}
+.room-tile:hover{border-color:var(--gold)}
+.kanban{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+@media(max-width:760px){.kanban{grid-template-columns:1fr}}
+.kb-col{background:var(--bg);border-radius:12px;padding:10px;min-height:140px}
+.kb-col.dragover{background:var(--gold-bg)}
+.kb-head{font-size:12px;font-weight:800;margin-bottom:8px;display:flex;justify-content:space-between}
+.kb-card{background:#fff;border-radius:10px;padding:11px 12px;border:1.5px solid var(--border);margin-bottom:7px;cursor:grab;box-shadow:var(--shadow)}
+.kb-card.overdue{border-color:var(--red);background:var(--red-bg)}
+.kb-card:active{cursor:grabbing}
+.assign-select{width:100%;margin-top:6px;font-size:11px;padding:5px 8px;border-radius:6px;border:1px solid var(--border2)}
+.qr-box{width:140px;height:140px;background:var(--bg);border:2px solid var(--border2);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:60px;margin:0 auto}
+.upload-box{border:2px dashed var(--border2);border-radius:12px;padding:20px;text-align:center;font-size:12px;color:var(--ink2);cursor:pointer}
+.upload-box:hover{border-color:var(--gold);color:var(--gold-dark)}
+.chat-wrap{display:grid;grid-template-columns:1fr 300px;gap:0;border:1.5px solid var(--border);border-radius:14px;overflow:hidden}
+@media(max-width:760px){.chat-wrap{grid-template-columns:1fr}}
+.chat-panel{background:#fff;display:flex;flex-direction:column;height:460px}
+.chat-msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:9px}
+.cm{max-width:78%}
+.cm.hotel{align-self:flex-end}
+.cm.hotel .cb{background:var(--ink);color:#fff;border-radius:12px 4px 12px 12px}
+.cm.guest .cb{background:var(--bg);border:1px solid var(--border);border-radius:4px 12px 12px 12px}
+.cb{padding:9px 13px;font-size:12px}
+.ct{font-size:10px;color:var(--ink3);margin-top:3px}
+.review-item{padding:14px 0;border-top:1px solid var(--border)}
+.reply-box{background:var(--bg);border-radius:10px;padding:10px;margin-top:8px}
+.inv-actions{display:flex;gap:6px}
+</style>
+</head>
+<body>
+
+<!-- ============ AUTH: OTP two-step ============ -->
+<div id="authScreen" class="auth-screen">
+  <div class="auth-box fix">
+    <div class="auth-brand">
+      <div><div style="font-size:26px;font-weight:900;color:var(--gold)">مقيم</div><div style="font-size:11px;color:rgba(255,255,255,.3)">منصة الإقامة الذكية</div></div>
+      <span style="font-size:28px">🏨</span>
+    </div>
+    <div class="auth-body">
+      <div id="authStep1">
+        <div style="font-size:18px;font-weight:900;margin-bottom:4px">تسجيل الدخول</div>
+        <div style="font-size:12px;color:var(--ink2);margin-bottom:18px">أدخل رقم جوالك وسنرسل لك رمز تحقق</div>
+        <div style="font-size:12px;font-weight:700;color:var(--ink2);margin-bottom:5px">رقم الجوال</div>
+        <input class="input" id="phoneInput" placeholder="05XXXXXXXX" style="margin-bottom:14px" maxlength="10">
+        <button class="btn btn-dark btn-full" onclick="sendOtp()">إرسال رمز التحقق ←</button>
+        <div style="text-align:center;font-size:11px;color:#bbb;margin-top:12px">أو أكمل عبر <span style="color:var(--ink2);font-weight:700;cursor:pointer">Apple</span> / <span style="color:var(--ink2);font-weight:700;cursor:pointer">Google</span></div>
+      </div>
+      <div id="authStep2" style="display:none">
+        <div style="font-size:18px;font-weight:900;margin-bottom:4px">تحقق من رقمك</div>
+        <div style="font-size:12px;color:var(--ink2)" id="otpSentTo">تم إرسال رمز إلى 05••••••••</div>
+        <div class="otp-boxes">
+          <input class="otp-box" maxlength="1" oninput="otpNext(this)">
+          <input class="otp-box" maxlength="1" oninput="otpNext(this)">
+          <input class="otp-box" maxlength="1" oninput="otpNext(this)">
+          <input class="otp-box" maxlength="1" oninput="otpNext(this)">
+        </div>
+        <button class="btn btn-gold btn-full" onclick="verifyOtp()">تأكيد الدخول</button>
+        <div style="text-align:center;font-size:11px;color:#bbb;margin-top:12px;cursor:pointer" onclick="backToPhone()">← تعديل رقم الجوال</div>
+      </div>
+      <div style="text-align:center;font-size:10px;color:#ccc;margin-top:14px">تجريبي: أي رقم / رمز 1234</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="appContainer" style="display:none">
+  <div class="topbar-mobile">
+    <div style="font-weight:900;color:var(--gold)">مقيم</div>
+    <button class="btn btn-gold btn-sm" onclick="switchRole()">تبديل الوضع</button>
+  </div>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="sb-brand"><div class="sb-logo">مقيم</div><div class="sb-tag">منصة الإقامة الذكية</div></div>
+      <nav class="sb-nav" id="sidebarNav"></nav>
+      <div style="padding:12px;border-top:1px solid rgba(255,255,255,.08)">
+        <button class="sb-item" onclick="switchRole()"><span id="switchIcon">🏨</span><span id="switchLabel">تبديل لوضع المنشأة</span></button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <!-- ===================== GUEST: search page ===================== -->
+      <div id="page-guest" class="page">
+        <div class="ph-title">ابحث واحجز</div>
+        <div class="ph-sub">جرّب البحث السريع، أو اضغط "طلب" وابدأ الحجز العكسي</div>
+
+        <div class="fix" style="margin-bottom:10px">
+        <div class="quick-search">
+          <input class="input" id="quickSearchInput" placeholder="🔍 ابحث باسم فندق أو مدينة مباشرة...">
+          <button class="btn btn-dark" onclick="toast('بحث سريع: يعرض نتائج مباشرة باسم المنشأة')">بحث</button>
+        </div>
+        </div>
+
+        <div style="display:flex;gap:10px;justify-content:center;margin-bottom:6px">
+          <button class="chip" onclick="nav.go('checkin')">📋 حجوزاتي الحالية (2)</button>
+          <button class="chip" onclick="toast('يعرض آخر مدينة/تصنيف بحثت عنه')">🕓 بحثك الأخير: الرياض، فندق</button>
+        </div>
+
+        <div class="gflow">
+          <div id="gs0" class="gs active">
+            <div class="pulse-wrap">
+              <div class="p-ring" style="width:190px;height:190px"></div>
+              <div class="p-ring" style="width:230px;height:230px;animation-delay:.5s"></div>
+              <button class="cta-btn" onclick="guestFlow.to('gs1')">طلب</button>
+            </div>
+            <div style="text-align:center;font-size:13px;color:var(--ink3)">أو اضغط "طلب" لبدء الحجز العكسي — الفنادق تتنافس عليك</div>
+          </div>
+
+          <div id="gs1" class="gs">
+            <div class="back-btn" onclick="guestFlow.to('gs0')">→</div>
+            <div style="font-size:16px;font-weight:900;text-align:center;margin-bottom:4px">اختر التصنيف</div>
+            <div class="fix" style="max-width:460px;margin:0 auto 16px;width:100%">
+              <input class="input" placeholder="🔍 أو اكتب نوع الإقامة..." id="catSearchInput" oninput="filterCats()">
+            </div>
+            <div class="cat-grid" id="catGrid"></div>
+          </div>
+
+          <div id="gs2" class="gs" style="align-items:stretch">
+            <div class="back-btn" onclick="guestFlow.to('gs1')">→</div>
+            <div style="font-size:16px;font-weight:900;margin-bottom:12px">حدد المنطقة</div>
+            <div class="card card-p fix" style="margin-bottom:14px">
+              <div style="display:flex;gap:8px;margin-bottom:10px">
+                <input class="input" id="locInput" placeholder="مثال: الرياض، حي الروضة" oninput="showSuggestions(this.value)">
+                <button class="btn btn-ghost btn-sm" style="white-space:nowrap" onclick="useMyLocation()">📍 موقعي الحالي</button>
+              </div>
+              <div id="locSuggestions" style="display:none;background:var(--bg);border-radius:10px;padding:6px;margin-bottom:10px"></div>
+              <div style="font-size:12px;color:var(--ink2);margin-bottom:6px">نطاق البحث: <b id="distVal">5</b> كم</div>
+              <input type="range" min="1" max="50" value="5" id="distRange" style="width:100%" oninput="document.getElementById('distVal').innerText=this.value">
+            </div>
+            <button class="btn btn-dark btn-full" onclick="guestFlow.to('gs3')">التالي ←</button>
+          </div>
+
+          <div id="gs3" class="gs">
+            <div class="back-btn" onclick="guestFlow.to('gs2')">→</div>
+            <div style="font-size:16px;font-weight:900;margin-bottom:14px">اختر طريقة البحث</div>
+            <div class="option-card fix" onclick="guestFlow.to('gs4','broadcast')">
+              <div class="option-ic">📡</div>
+              <div>
+                <div style="font-weight:800;font-size:14px;margin-bottom:3px">أرسل طلب للكل</div>
+                <div style="font-size:12px;color:var(--ink2)">يستقبل طلبك كل الفنادق في النطاق، وترد عليك أفضل العروض خلال دقائق. مناسب إذا تبي أفضل سعر ممكن.</div>
+              </div>
+            </div>
+            <div class="option-card fix" onclick="guestFlow.to('gs4','radar')">
+              <div class="option-ic">🛰️</div>
+              <div>
+                <div style="font-weight:800;font-size:14px;margin-bottom:3px">استعرض على الخريطة</div>
+                <div style="font-size:12px;color:var(--ink2)">تصفح المنشآت القريبة بشكل بصري تفاعلي حسب موقعها الفعلي.</div>
+              </div>
+            </div>
+            <div class="option-card fix" onclick="guestFlow.to('gs4','browse')">
+              <div class="option-ic">📋</div>
+              <div>
+                <div style="font-weight:800;font-size:14px;margin-bottom:3px">تصفح كقائمة</div>
+                <div style="font-size:12px;color:var(--ink2)">قائمة مرتبة يمكن فرزها وفلترتها ومقارنة أكثر من عرض معاً.</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="gs4" class="gs" style="align-items:stretch">
+            <div class="back-btn" onclick="guestFlow.to('gs3')">→</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+              <div style="font-size:16px;font-weight:900" id="resultsTitle">العروض المتاحة</div>
+              <select class="input" style="width:auto;font-size:12px;padding:8px 10px" id="sortSelect" onchange="renderResults()">
+                <option value="rating">الأعلى تقييماً</option>
+                <option value="price">الأقل سعراً</option>
+                <option value="distance">الأقرب مسافة</option>
+              </select>
+            </div>
+            <div class="filter-chips fix">
+              <button class="chip active" onclick="toggleChip(this)">الكل</button>
+              <button class="chip" onclick="toggleChip(this)">أقل من 400 ر.س</button>
+              <button class="chip" onclick="toggleChip(this)">4.5⭐ فأعلى</button>
+              <button class="chip" onclick="toggleChip(this)">مسبح</button>
+            </div>
+            <div id="resultsList"></div>
+            <div id="compareBar" class="compare-bar fix" style="display:none">
+              <span id="compareCount">تمت إضافة 0 للمقارنة</span>
+              <button class="btn btn-gold btn-sm" onclick="toast('يفتح جدول مقارنة جنب بعض للعروض المحددة')">قارن الآن</button>
+            </div>
+          </div>
+
+          <div id="gs5" class="gs" style="align-items:stretch">
+            <div class="back-btn" onclick="guestFlow.to('gs4')">→</div>
+            <div class="progress-dots"><span class="active"></span><span></span><span></span></div>
+            <div style="font-size:16px;font-weight:900;margin-bottom:12px">تفاصيل الحجز</div>
+            <div class="card card-p" style="margin-bottom:12px">
+              <div style="display:flex;justify-content:space-between;margin-bottom:14px">
+                <div><div style="font-size:12px;color:var(--ink2)">عدد الليالي</div><div class="stepper" style="margin-top:6px"><button class="step-btn" onclick="changeCount('nights',-1)">−</button><span id="nightsVal" style="font-weight:800;width:20px;text-align:center">1</span><button class="step-btn" onclick="changeCount('nights',1)">+</button></div></div>
+                <div><div style="font-size:12px;color:var(--ink2)">عدد الأشخاص</div><div class="stepper" style="margin-top:6px"><button class="step-btn" onclick="changeCount('guests',-1)">−</button><span id="guestsVal" style="font-weight:800;width:20px;text-align:center">1</span><button class="step-btn" onclick="changeCount('guests',1)">+</button></div></div>
+              </div>
+              <div class="fix">
+                <div style="font-size:12px;font-weight:700;margin-bottom:6px">طلبات خاصة (اختياري)</div>
+                <textarea class="input" rows="2" placeholder="مثال: غرفة بعيدة عن المصعد، سرير إضافي..." id="specialReq"></textarea>
+              </div>
+            </div>
+            <div class="fix accordion">
+              <div class="accordion-head" onclick="toggleAccordion(this)"><span>📜 سياسة الإلغاء والاسترجاع</span><span>˅</span></div>
+              <div class="accordion-body">
+                إلغاء مجاني حتى 48 ساعة قبل الوصول. استرجاع 50% إذا كان الإلغاء بين 24-48 ساعة. لا يوجد استرجاع لأقل من 24 ساعة.
+              </div>
+            </div>
+            <div class="card card-p" style="margin:12px 0">
+              <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><span>السعر × الليالي</span><span id="priceBreak">350 ر.س × 1</span></div>
+              <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;color:var(--ink2)"><span>ضريبة القيمة المضافة 15%</span><span id="vatVal">52.5 ر.س</span></div>
+              <div class="divider"></div>
+              <div style="display:flex;justify-content:space-between;font-weight:900;font-size:16px"><span>الإجمالي</span><span id="totalVal">402.5 ر.س</span></div>
+            </div>
+            <button class="btn btn-dark btn-full" onclick="guestFlow.to('gs6')">متابعة للدفع ←</button>
+          </div>
+
+          <div id="gs6" class="gs" style="align-items:stretch">
+            <div class="back-btn" onclick="guestFlow.to('gs5')">→</div>
+            <div class="progress-dots"><span></span><span class="active"></span><span></span></div>
+            <div style="font-size:16px;font-weight:900;margin-bottom:12px" class="fix">الدفع الآمن</div>
+            <div class="card-mock">
+              <div style="font-size:11px;opacity:.6;margin-bottom:20px">بطاقة الدفع</div>
+              <div style="font-size:18px;letter-spacing:3px;margin-bottom:16px">•••• •••• •••• 4242</div>
+              <div style="display:flex;justify-content:space-between;font-size:11px;opacity:.7"><span>الاسم على البطاقة</span><span>تنتهي 09/28</span></div>
+            </div>
+            <div style="display:flex;gap:8px;margin-bottom:10px">
+              <input class="input" placeholder="رقم البطاقة" value="4242 4242 4242 4242">
+            </div>
+            <div style="display:flex;gap:8px;margin-bottom:16px">
+              <input class="input" placeholder="MM/YY" value="09/28">
+              <input class="input" placeholder="CVC" value="123">
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;font-size:12px;color:var(--ink2)">
+              <span>🔒</span> الدفع مشفّر ومحمي بمعيار PCI-DSS
+            </div>
+            <button class="btn btn-gold btn-full" onclick="confirmBooking()">تأكيد الدفع والحجز</button>
+          </div>
+
+          <div id="gs7" class="gs">
+            <div class="progress-dots"><span></span><span></span><span class="active"></span></div>
+            <div style="text-align:center;padding:30px 10px">
+              <div style="font-size:50px;margin-bottom:14px">✅</div>
+              <div style="font-size:18px;font-weight:900;margin-bottom:6px">تم تأكيد حجزك!</div>
+              <div style="font-size:13px;color:var(--ink2);margin-bottom:20px">وصلتك تفاصيل الحجز ورمز الدخول SMS وبريدك الإلكتروني</div>
+              <button class="btn btn-dark" onclick="nav.go('checkin');guestFlow.to('gs0')">عرض تفاصيل الحجز</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================== DASHBOARD: Overview ===================== -->
+      <div id="page-dash" class="page">
+        <div class="ph-title">لوحة التحكم</div>
+        <div class="ph-sub">فندق النخيل — الرياض</div>
+        <div class="period-filter fix">
+          <button class="period-btn active" onclick="setPeriod(this)">اليوم</button>
+          <button class="period-btn" onclick="setPeriod(this)">الأسبوع</button>
+          <button class="period-btn" onclick="setPeriod(this)">الشهر</button>
+        </div>
+        <div class="kpis">
+          <div class="kpi card"><div style="font-size:19px">🛏</div><div style="font-size:21px;font-weight:900;margin:5px 0 2px">87%</div><div style="font-size:11px;color:var(--ink2)">الإشغال</div><div style="font-size:11px;color:var(--green)">↑12%</div></div>
+          <div class="kpi card"><div style="font-size:19px">💰</div><div style="font-size:21px;font-weight:900;margin:5px 0 2px">12,400</div><div style="font-size:11px;color:var(--ink2)">الإيرادات (ر.س)</div><div style="font-size:11px;color:var(--green)">↑8%</div></div>
+          <div class="kpi card"><div style="font-size:19px">📩</div><div style="font-size:21px;font-weight:900;margin:5px 0 2px">3</div><div style="font-size:11px;color:var(--ink2)">طلبات بانتظار الرد</div><div style="font-size:11px;color:var(--gold-dark)">⏳ عاجل</div></div>
+          <div class="kpi card"><div style="font-size:19px">⭐</div><div style="font-size:21px;font-weight:900;margin:5px 0 2px">4.8</div><div style="font-size:11px;color:var(--ink2)">التقييم</div><div style="font-size:11px;color:var(--green)">↑0.1</div></div>
+        </div>
+        <div class="card card-p fix">
+          <div style="font-weight:800;font-size:13px;margin-bottom:8px">🔮 توقع الأيام القادمة</div>
+          <div style="font-size:12px;color:var(--ink2)">بناءً على نمط الحجوزات، الإشغال المتوقع غداً <b style="color:var(--ink)">80%</b> — يُنصح برفع الأسعار 10% لغرف الديلوكس.</div>
+        </div>
+      </div>
+
+      <!-- ===================== DASHBOARD: Requests ===================== -->
+      <div id="page-requests" class="page">
+        <div class="ph-title">الطلبات الواردة</div>
+        <div class="ph-sub fix">مرتبة تلقائياً حسب قرب موعد الوصول</div>
+        <div class="card">
+          <div class="req-card">
+            <div style="width:38px;height:38px;border-radius:10px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0">🏨</div>
+            <div style="flex:1">
+              <div style="display:flex;justify-content:space-between">
+                <div style="font-weight:700;font-size:13px">غرفة مفردة — ليلتان</div>
+                <span class="badge badge-red">عاجل — اليوم</span>
+              </div>
+              <div style="font-size:11px;color:var(--ink2);margin:2px 0">23–25 يناير · 600–900 ر.س</div>
+              <div class="fix" style="display:flex;gap:6px;margin-top:8px">
+                <button class="btn btn-dark btn-sm" onclick="acceptReq(this)">قبول</button>
+                <button class="btn btn-ghost btn-sm">رفض</button>
+                <button class="btn btn-ghost btn-sm" onclick="toast('يفتح حقل لاقتراح سعر بديل للضيف')">💬 عرض سعر آخر</button>
+                <button class="btn btn-ghost btn-sm" onclick="toggleGuestMini(this)">👤 ملف الضيف</button>
+              </div>
+              <div class="guest-mini fix">
+                <b>سارة الحربي</b> — ⭐ 4.9 · 5 إقامات سابقة · لم تُلغِ أي حجز من قبل
+              </div>
+            </div>
+          </div>
+          <div class="req-card">
+            <div style="width:38px;height:38px;border-radius:10px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0">🏠</div>
+            <div style="flex:1">
+              <div style="display:flex;justify-content:space-between">
+                <div style="font-weight:700;font-size:13px">جناح عائلي — 4 ليالٍ</div>
+                <span class="badge badge-gold">خلال 3 أيام</span>
+              </div>
+              <div style="font-size:11px;color:var(--ink2);margin:2px 0">24–28 يناير · 1200–1800 ر.س</div>
+              <div class="fix" style="display:flex;gap:6px;margin-top:8px">
+                <button class="btn btn-dark btn-sm" onclick="acceptReq(this)">قبول</button>
+                <button class="btn btn-ghost btn-sm">رفض</button>
+                <button class="btn btn-ghost btn-sm" onclick="toast('يفتح حقل لاقتراح سعر بديل للضيف')">💬 عرض سعر آخر</button>
+                <button class="btn btn-ghost btn-sm" onclick="toggleGuestMini(this)">👤 ملف الضيف</button>
+              </div>
+              <div class="guest-mini fix">
+                <b>عبدالله المطيري</b> — ⭐ 4.6 · حجز أول مرة
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================== DASHBOARD: Rooms ===================== -->
+      <div id="page-rooms" class="page">
+        <div class="ph-title">إدارة الغرف</div>
+        <div class="ph-sub fix">اضغط أي غرفة لعرض التفاصيل والتقويم</div>
+        <div class="room-grid" id="roomGrid"></div>
+      </div>
+
+      <!-- ===================== DASHBOARD: Tasks (real drag&drop) ===================== -->
+      <div id="page-tasks" class="page">
+        <div class="ph-title">المهام</div>
+        <div class="ph-sub fix">اسحب البطاقة بين الأعمدة — المهام المتأخرة تظهر بالأحمر تلقائياً</div>
+        <div class="kanban">
+          <div class="kb-col" data-col="new" ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')" ondrop="dropTask(event,this)">
+            <div class="kb-head"><span>🟡 جديد</span><span id="cnt-new">2</span></div>
+            <div class="kb-card" draggable="true" ondragstart="dragTask(event)" id="task1">
+              <div style="font-size:12px;font-weight:800">غرفة 212 — طلب غداء</div>
+              <div style="font-size:10px;color:var(--ink2);margin:4px 0">منذ 2 دقيقة</div>
+              <select class="assign-select"><option>تعيين لموظف...</option><option>محمد (استقبال)</option><option>فهد (خدمة غرف)</option></select>
+            </div>
+            <div class="kb-card overdue" draggable="true" ondragstart="dragTask(event)" id="task2">
+              <div style="font-size:12px;font-weight:800">غرفة 318 — عطل تكييف</div>
+              <div style="font-size:10px;color:var(--red);margin:4px 0;font-weight:700">⚠ متأخر 40 دقيقة</div>
+              <select class="assign-select"><option>تعيين لموظف...</option><option>خالد (صيانة)</option></select>
+            </div>
+          </div>
+          <div class="kb-col" data-col="progress" ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')" ondrop="dropTask(event,this)">
+            <div class="kb-head"><span>🔵 جاري</span><span id="cnt-progress">0</span></div>
+          </div>
+          <div class="kb-col" data-col="done" ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')" ondrop="dropTask(event,this)">
+            <div class="kb-head"><span>🟢 مكتمل</span><span id="cnt-done">0</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================== DASHBOARD: Check-in ===================== -->
+      <div id="page-checkin" class="page">
+        <div class="ph-title">تسجيل الدخول</div>
+        <div class="ph-sub">Check-in / Check-out</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px" id="checkinGrid">
+          <div>
+            <div class="card card-p" style="margin-bottom:12px">
+              <div style="font-weight:800;margin-bottom:10px">فندق النخيل الملكي</div>
+              <div style="font-size:12px;color:var(--ink2);margin-bottom:14px">الرياض — العليا · 23–26 يناير · غرفة 304</div>
+              <span class="badge badge-green">محجوز ومدفوع</span>
+            </div>
+            <div class="card card-p" style="text-align:center;margin-bottom:12px">
+              <div style="font-weight:800;margin-bottom:8px">رمز الدخول</div>
+              <div class="qr-box">▦</div>
+              <div style="font-family:monospace;font-weight:700;margin-top:10px;background:var(--bg);display:inline-block;padding:5px 14px;border-radius:8px">MQ-8834-K2</div>
+            </div>
+            <div class="fix card card-p">
+              <div style="font-weight:800;font-size:13px;margin-bottom:8px">🪪 التحقق من الهوية</div>
+              <div class="upload-box" onclick="toast('يفتح كاميرا الجوال لتصوير الهوية — يتطلب صلاحية وصول للكاميرا')">📷 اضغط لرفع/تصوير الهوية الوطنية</div>
+            </div>
+          </div>
+          <div>
+            <div class="fix" style="background:var(--ink);border-radius:16px;padding:20px;text-align:center;color:#fff">
+              <div style="font-weight:900;color:var(--gold);margin-bottom:2px">كيوسك الاستقبال</div>
+              <div style="font-size:10px;color:rgba(255,255,255,.4);margin-bottom:16px">يتطلب صلاحية الكاميرا لمسح QR فعلياً</div>
+              <div onclick="simulateScan()" style="width:150px;height:150px;border-radius:14px;margin:0 auto 14px;background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.1);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer">
+                <span style="font-size:32px">📱</span>
+                <span style="font-size:11px;color:rgba(255,255,255,.4);margin-top:6px">اعرض QR هنا</span>
+              </div>
+              <input class="input" placeholder="أو أدخل الرمز يدوياً" style="background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.15);color:#fff;text-align:center;margin-bottom:8px" id="manualCode">
+              <button class="btn btn-gold btn-full" onclick="simulateScan()">تحقق</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================== DASHBOARD: Live chat ===================== -->
+      <div id="page-live" class="page">
+        <div class="ph-title">الطلبات الحية</div>
+        <div class="ph-sub"><span style="display:inline-block;width:6px;height:6px;background:var(--green);border-radius:50%;margin-left:6px"></span>مباشر</div>
+        <div class="chat-wrap">
+          <div class="chat-panel">
+            <div style="padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;justify-content:space-between">
+              <div style="display:flex;align-items:center;gap:8px">
+                <div style="width:32px;height:32px;border-radius:50%;background:var(--gold-bg);display:flex;align-items:center;justify-content:center">👩</div>
+                <div><div style="font-size:13px;font-weight:700">سارة الحربي</div><div style="font-size:11px;color:var(--green)">غرفة 212</div></div>
+              </div>
+              <input class="fix input" placeholder="🔍 بحث بالمحادثة" style="width:130px;font-size:11px;padding:6px 10px">
+            </div>
+            <div class="chat-msgs" id="chatMsgs">
+              <div class="cm guest"><div class="cb">أبغى أطلب غداء</div><div class="ct">2:10 م</div></div>
+              <div class="cm hotel"><div class="cb">أهلاً سارة! تفضلي 🙂</div><div class="ct">2:11 م</div></div>
+            </div>
+            <div style="padding:8px 10px;border-top:1px solid var(--border);display:flex;gap:6px">
+              <input class="input" id="chatInput" placeholder="رد...">
+              <button class="btn btn-dark btn-sm" onclick="sendChat()">↑</button>
+            </div>
+          </div>
+          <div style="background:var(--bg);padding:12px">
+            <div style="font-size:12px;font-weight:800;margin-bottom:8px">🟡 طلبات جديدة</div>
+            <div class="kb-card"><div style="font-size:11px;font-weight:700">غرفة 318 — عطل تكييف</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================== DASHBOARD: Ratings ===================== -->
+      <div id="page-ratings" class="page">
+        <div class="ph-title">التقييمات</div>
+        <div class="card">
+          <div class="card-p" style="display:flex;gap:14px;align-items:center">
+            <div style="text-align:center"><div style="font-size:34px;font-weight:900">4.8</div><div style="color:var(--gold);font-size:12px">★★★★★</div><div style="font-size:10px;color:var(--ink2)">312 تقييم</div></div>
+          </div>
+          <div class="review-item card-p">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+              <div style="display:flex;gap:8px;align-items:center"><div style="width:32px;height:32px;border-radius:50%;background:var(--gold-bg);display:flex;align-items:center;justify-content:center">👨</div><b style="font-size:13px">عبدالله</b></div>
+              <button class="fix btn btn-ghost btn-sm" onclick="toast('يُرسل بلاغاً لفريق مقيم لمراجعة التقييم')" style="padding:4px 8px">🚩</button>
+            </div>
+            <div style="font-size:12px;color:var(--ink2);margin-bottom:8px">فندق ممتاز، نظيف والفريق متجاوب.</div>
+            <div class="fix reply-box" id="replyBox1" style="display:none">
+              <textarea class="input" rows="2" placeholder="اكتب رد المنشأة (يظهر للعامة)..."></textarea>
+              <button class="btn btn-dark btn-sm" style="margin-top:6px" onclick="toast('تم نشر الرد على التقييم')">نشر الرد</button>
+            </div>
+            <button class="fix btn btn-ghost btn-sm" onclick="document.getElementById('replyBox1').style.display='block'">💬 الرد على التقييم</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================== DASHBOARD: Invoices ===================== -->
+      <div id="page-invoices" class="page">
+        <div class="ph-title">الفواتير</div>
+        <div class="ph-sub fix">فواتير متوافقة مع ضريبة القيمة المضافة — قابلة للتصدير</div>
+        <div class="card">
+          <div class="card-p" style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border)">
+            <div>
+              <div style="font-weight:700;font-size:13px">فاتورة #INV-2026-0091</div>
+              <div style="font-size:11px;color:var(--ink2)">الإجمالي 402.5 ر.س (شامل ضريبة 52.5 ر.س) — 2 يناير 2026</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="badge badge-green">مدفوعة</span>
+              <div class="fix inv-actions">
+                <button class="btn btn-ghost btn-sm" onclick="toast('تصدير PDF — سيُنفّذ عبر مكتبة توليد PDF بالخادم')">PDF</button>
+                <button class="btn btn-ghost btn-sm" onclick="toast('تصدير Excel لكل فواتير الفترة المحددة')">Excel</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Room detail modal -->
+<div class="modal-overlay" id="roomModal">
+  <div class="modal">
+    <div style="height:140px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:40px;color:var(--ink3)">🖼️ صورة الغرفة</div>
+    <div class="card-p">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div style="font-weight:900;font-size:16px" id="modalRoomTitle">غرفة 101 — مفردة</div>
+        <span class="badge badge-green" id="modalRoomStatus">متاحة</span>
+      </div>
+      <div style="font-size:12px;color:var(--ink2);margin-bottom:12px">السعر: 450 ر.س لليلة · سرير مفرد · إطلالة داخلية</div>
+      <div style="font-size:12px;font-weight:700;margin-bottom:6px">التقويم القادم</div>
+      <div style="display:flex;gap:4px;margin-bottom:14px">
+        <span class="badge badge-green">اليوم</span><span class="badge badge-green">غداً</span><span class="badge badge-red">بعد غد</span><span class="badge badge-green">+3</span>
+      </div>
+      <button class="btn btn-dark btn-full" onclick="closeModal()">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script src="lib/supabase.js"></script>
+<script>
+// ---------- Supabase client ----------
+const db = createSupabaseClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+const SUPABASE_READY = !CONFIG.SUPABASE_URL.includes('YOUR_PROJECT');
+let currentPhone = '';
+
+// ---------- helpers ----------
+function toast(m){const t=document.getElementById('toast');t.innerText=m;t.classList.add('show');clearTimeout(window._tt);window._tt=setTimeout(()=>t.classList.remove('show'),2800);}
+
+// ---------- Auth (OTP) ----------
+async function sendOtp(){
+  const phone=document.getElementById('phoneInput').value.trim();
+  if(phone.length<9){toast('أدخل رقم جوال صحيح');return;}
+  currentPhone = phone.startsWith('+') ? phone : '+966'+phone.replace(/^0/,'');
+
+  if(!SUPABASE_READY){
+    toast('⚠️ وضع تجريبي — لم يتم ضبط Supabase بعد (config.js)');
+  }else{
+    const btn=event.target; btn.disabled=true; btn.innerText='جاري الإرسال...';
+    const {error} = await db.auth.signInWithOtp(currentPhone);
+    btn.disabled=false; btn.innerText='إرسال رمز التحقق ←';
+    if(error){ toast('تعذر الإرسال: '+error); return; }
+  }
+
+  document.getElementById('otpSentTo').innerText='تم إرسال رمز إلى '+phone.slice(0,2)+'••••'+phone.slice(-2);
+  document.getElementById('authStep1').style.display='none';
+  document.getElementById('authStep2').style.display='block';
+  document.querySelector('.otp-box').focus();
+}
+function backToPhone(){document.getElementById('authStep1').style.display='block';document.getElementById('authStep2').style.display='none';}
+function otpNext(el){if(el.value.length===1&&el.nextElementSibling)el.nextElementSibling.focus();}
+async function verifyOtp(){
+  const code = Array.from(document.querySelectorAll('.otp-box')).map(b=>b.value).join('');
+  if(code.length<4){toast('أدخل الرمز كاملاً');return;}
+
+  if(!SUPABASE_READY){
+    // وضع تجريبي — أي رمز يمر
+    document.getElementById('authScreen').style.display='none';
+    document.getElementById('appContainer').style.display='block';
+    initApp();
+    return;
+  }
+
+  const {data, error} = await db.auth.verifyOtp(currentPhone, code);
+  if(error){ toast('رمز غير صحيح: '+error); return; }
+  document.getElementById('authScreen').style.display='none';
+  document.getElementById('appContainer').style.display='block';
+  initApp();
+}
+
+// ---------- App init / nav ----------
+let role='guest';
+function initApp(){updateSidebar();nav.go('guest');renderCats();renderResults();renderRooms();}
+const nav={
+  go(p){
+    document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+    document.getElementById('page-'+p).classList.add('active');
+    document.querySelectorAll('.sb-item').forEach(x=>x.classList.toggle('active',x.dataset.p===p));
+  }
+};
+function switchRole(){
+  role = role==='guest'?'hotel':'guest';
+  updateSidebar();
+  nav.go(role==='guest'?'guest':'dash');
+}
+function updateSidebar(){
+  const el=document.getElementById('sidebarNav');
+  if(role==='guest'){
+    document.getElementById('switchLabel').innerText='تبديل لوضع المنشأة';
+    document.getElementById('switchIcon').innerText='🏨';
+    el.innerHTML=`<div class="sb-sec">القائمة</div>
+      <button class="sb-item" data-p="guest" onclick="nav.go('guest')">🔍 ابحث واحجز</button>
+      <button class="sb-item" data-p="checkin" onclick="nav.go('checkin')">🚪 حجوزاتي</button>
+      <button class="sb-item" data-p="ratings" onclick="nav.go('ratings')">⭐ التقييمات</button>`;
+  }else{
+    document.getElementById('switchLabel').innerText='تبديل لوضع العميل';
+    document.getElementById('switchIcon').innerText='👤';
+    el.innerHTML=`<div class="sb-sec">القائمة</div>
+      <button class="sb-item" data-p="dash" onclick="nav.go('dash')">📊 لوحة التحكم</button>
+      <button class="sb-item" data-p="requests" onclick="nav.go('requests')">📩 الطلبات <span class="sb-badge">3</span></button>
+      <button class="sb-item" data-p="rooms" onclick="nav.go('rooms')">🛏 الغرف</button>
+      <button class="sb-item" data-p="tasks" onclick="nav.go('tasks')">📌 المهام</button>
+      <button class="sb-item" data-p="checkin" onclick="nav.go('checkin')">🚪 تسجيل الدخول</button>
+      <button class="sb-item" data-p="live" onclick="nav.go('live')">⚡ مباشر</button>
+      <button class="sb-item" data-p="ratings" onclick="nav.go('ratings')">⭐ التقييمات</button>
+      <button class="sb-item" data-p="invoices" onclick="nav.go('invoices')">🧾 الفواتير</button>`;
+  }
+}
+
+// ---------- Guest flow ----------
+const guestFlow={mode:'browse', to(id,mode){if(mode)this.mode=mode;document.querySelectorAll('.gs').forEach(g=>g.classList.remove('active'));document.getElementById(id).classList.add('active');if(id==='gs4')renderResults();}};
+
+const cats=[['🏨','فندق'],['🏢','شقة مخدومة'],['🏠','شقة شهرية'],['🏖','استراحة'],['🏝','منتجع'],['🛖','شاليه'],['⛺','أخرى']];
+function renderCats(){
+  const grid=document.getElementById('catGrid');
+  grid.innerHTML=cats.map(c=>`<div class="cat-item" onclick="guestFlow.to('gs2')"><span style="font-size:22px">${c[0]}</span><span style="font-size:11px;font-weight:700">${c[1]}</span></div>`).join('');
+}
+function filterCats(){
+  const q=document.getElementById('catSearchInput').value.trim();
+  const grid=document.getElementById('catGrid');
+  const filtered=cats.filter(c=>c[1].includes(q));
+  grid.innerHTML=filtered.map(c=>`<div class="cat-item" onclick="guestFlow.to('gs2')"><span style="font-size:22px">${c[0]}</span><span style="font-size:11px;font-weight:700">${c[1]}</span></div>`).join('') || '<div style="grid-column:1/-1;text-align:center;color:var(--ink3);font-size:12px">لا نتائج — جرّب "أخرى"</div>';
+}
+function useMyLocation(){document.getElementById('locInput').value='موقعك الحالي: حي الروضة، الرياض';toast('تم تحديد موقعك عبر GPS');}
+function showSuggestions(v){
+  const box=document.getElementById('locSuggestions');
+  if(!v){box.style.display='none';return;}
+  const opts=['الرياض، حي الروضة','الرياض، حي العليا','الرياض، حي الملقا'].filter(o=>o.includes(v)||true);
+  box.innerHTML=opts.map(o=>`<div style="padding:8px 10px;font-size:12px;cursor:pointer;border-radius:6px" onmouseover="this.style.background='#fff'" onmouseout="this.style.background='transparent'" onclick="document.getElementById('locInput').value='${o}';document.getElementById('locSuggestions').style.display='none'">📍 ${o}</div>`).join('');
+  box.style.display='block';
+}
+
+const results=[
+  {ic:'🏨',r:4.9,price:350,dist:1.2,tags:['مسبح','واي فاي']},
+  {ic:'🏢',r:4.7,price:320,dist:2.7,tags:['مطبخ','موقف']},
+  {ic:'🏖',r:4.8,price:800,dist:4.1,tags:['طبيعة','خاصة']},
+];
+let compareSet=new Set();
+function renderResults(){
+  const sort=document.getElementById('sortSelect')?.value||'rating';
+  let sorted=[...results];
+  if(sort==='rating')sorted.sort((a,b)=>b.r-a.r);
+  if(sort==='price')sorted.sort((a,b)=>a.price-b.price);
+  if(sort==='distance')sorted.sort((a,b)=>a.dist-b.dist);
+  document.getElementById('resultsTitle').innerText = guestFlow.mode==='broadcast'?'📡 بانتظار ردود المنشآت':'العروض المتاحة';
+  document.getElementById('resultsList').innerHTML = sorted.map((r,i)=>`
+    <div class="result-card ${compareSet.has(i)?'selected-compare':''}">
+      <div style="padding:13px;display:flex;gap:10px">
+        <div style="width:40px;height:40px;border-radius:10px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">${r.ic}</div>
+        <div style="flex:1">
+          <div style="font-weight:800;font-size:14px;margin-bottom:3px">${guestFlow.mode==='broadcast'?'منشأة '+(i+1):'منشأة '+['أ','ب','ج'][i]}</div>
+          <div style="font-size:11px;margin-bottom:5px"><span style="color:var(--gold)">★★★★★</span> <b>${r.r}</b> · 📍 ${r.dist} كم</div>
+          <div style="display:flex;gap:4px">${r.tags.map(t=>`<span style="background:var(--bg);border-radius:100px;padding:2px 8px;font-size:10px;font-weight:600">${t}</span>`).join('')}</div>
+        </div>
+      </div>
+      <div style="border-top:1px solid var(--border);padding:9px 13px;display:flex;align-items:center;justify-content:space-between">
+        <div style="font-weight:900">${r.price} ر.س<span style="font-size:10px;color:var(--ink3);font-weight:400"> /ليلة</span></div>
+        <div class="fix" style="display:flex;gap:6px;align-items:center">
+          <label style="font-size:10px;display:flex;align-items:center;gap:3px;color:var(--ink2)"><input type="checkbox" onchange="toggleCompare(${i},this)"> قارن</label>
+          <button class="btn btn-dark btn-sm" onclick="guestFlow.to('gs5')">${guestFlow.mode==='broadcast'?'قبول العرض':'احجز'}</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+function toggleCompare(i,el){
+  if(el.checked){ if(compareSet.size>=3){toast('يمكن مقارنة 3 عروض كحد أقصى');el.checked=false;return;} compareSet.add(i); } else compareSet.delete(i);
+  document.getElementById('compareBar').style.display = compareSet.size>0?'flex':'none';
+  document.getElementById('compareCount').innerText = `تمت إضافة ${compareSet.size} للمقارنة`;
+  renderResults();
+}
+function toggleChip(el){document.querySelectorAll('.filter-chips .chip').forEach(c=>c.classList.remove('active'));el.classList.add('active');toast('تم تطبيق الفلتر');}
+
+let nights=1, guests=1;
+function changeCount(type,d){
+  if(type==='nights'){nights=Math.max(1,nights+d);document.getElementById('nightsVal').innerText=nights;}
+  else{guests=Math.max(1,guests+d);document.getElementById('guestsVal').innerText=guests;}
+  const price=350, sub=price*nights, vat=Math.round(sub*.15*10)/10, total=sub+vat;
+  document.getElementById('priceBreak').innerText=`${price} ر.س × ${nights}`;
+  document.getElementById('vatVal').innerText=vat+' ر.س';
+  document.getElementById('totalVal').innerText=total+' ر.س';
+}
+function toggleAccordion(el){const body=el.nextElementSibling;body.classList.toggle('open');el.querySelector('span:last-child').innerText=body.classList.contains('open')?'˄':'˅';}
+
+async function confirmBooking(){
+  if(!SUPABASE_READY){
+    toast('⚠️ وضع تجريبي — الحجز لن يُحفظ فعلياً (اضبط config.js)');
+    guestFlow.to('gs7');
+    return;
+  }
+  const session = db.auth.getSession();
+  const today = new Date();
+  const checkOut = new Date(today); checkOut.setDate(checkOut.getDate()+nights);
+
+  const {data, error} = await db.from('bookings').insert({
+    guest_id: session?.user?.id || null,
+    check_in_date: today.toISOString().slice(0,10),
+    check_out_date: checkOut.toISOString().slice(0,10),
+    number_of_guests: guests,
+    special_requests: document.getElementById('specialReq').value || null,
+    total_price: parseFloat(document.getElementById('totalVal').innerText),
+  });
+
+  if(error){ toast('تعذر إتمام الحجز: '+(error.message||error)); return; }
+  toast('✅ تم حفظ الحجز في قاعدة البيانات');
+  guestFlow.to('gs7');
+}
+
+// ---------- Dashboard ----------
+function setPeriod(el){document.querySelectorAll('.period-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active');toast('تحديث المؤشرات لفترة: '+el.innerText);}
+function acceptReq(btn){btn.closest('.req-card').style.opacity=.5;btn.innerText='✓ تم القبول';btn.disabled=true;toast('تم قبول الطلب — سيتم إشعار الضيف');}
+function toggleGuestMini(btn){btn.closest('.req-card').querySelector('.guest-mini').classList.toggle('show');}
+
+const STATUS_AR = { available:'متاحة', occupied:'مشغولة', cleaning:'تنظيف', maintenance:'صيانة' };
+const mockRooms=[['101','مفردة','متاحة',450],['102','ديلوكس','مشغولة',750],['201','جناح','متاحة',1200],['202','مفردة','تنظيف',450]];
+
+async function renderRooms(){
+  let rooms = mockRooms;
+
+  if(SUPABASE_READY){
+    const {data, error} = await db.from('rooms').select('room_number,type,status,price_per_night');
+    if(error){ toast('تعذر جلب الغرف من قاعدة البيانات — يُعرض وضع تجريبي'); }
+    else if(data && data.length){
+      rooms = data.map(r => [r.room_number, r.type, STATUS_AR[r.status] || r.status, r.price_per_night]);
+    }
+  }
+
+  document.getElementById('roomGrid').innerHTML=rooms.map(r=>{
+    const c=r[2]==='متاحة'?'badge-green':r[2]==='مشغولة'?'badge-red':'badge-blue';
+    return `<div class="room-tile" onclick="openRoomModal('${r[0]}','${r[1]}','${r[2]}')">
+      <div style="font-weight:900">${r[0]}</div>
+      <div style="font-size:10px;color:var(--ink2);margin-bottom:6px">${r[1]}</div>
+      <span class="badge ${c}">${r[2]}</span>
+      <div style="position:absolute;top:12px;left:12px;font-size:11px;font-weight:800">${r[3]}</div>
+    </div>`;
+  }).join('');
+}
+function openRoomModal(n,t,s){
+  document.getElementById('modalRoomTitle').innerText=`غرفة ${n} — ${t}`;
+  document.getElementById('modalRoomStatus').innerText=s;
+  document.getElementById('roomModal').classList.add('show');
+}
+function closeModal(){document.getElementById('roomModal').classList.remove('show');}
+
+// drag & drop tasks
+let dragged=null;
+function dragTask(e){dragged=e.target;}
+function dropTask(e,col){
+  e.preventDefault();col.classList.remove('dragover');
+  if(dragged){
+    dragged.classList.remove('overdue');
+    col.appendChild(dragged);
+    ['new','progress','done'].forEach(c=>{
+      document.getElementById('cnt-'+c).innerText = document.querySelector(`.kb-col[data-col="${c}"]`).querySelectorAll('.kb-card').length;
+    });
+    toast('تم نقل المهمة إلى: '+col.querySelector('.kb-head span').innerText);
+  }
+}
+
+function simulateScan(){toast('جاري التحقق...');setTimeout(()=>toast('✅ تم التحقق من الحجز والهوية'),900);}
+
+function sendChat(){
+  const inp=document.getElementById('chatInput');
+  if(!inp.value.trim())return;
+  const wrap=document.getElementById('chatMsgs');
+  const now=new Date().toLocaleTimeString('ar-SA',{hour:'2-digit',minute:'2-digit'});
+  wrap.innerHTML+=`<div class="cm hotel"><div class="cb">${inp.value}</div><div class="ct">${now}</div></div>`;
+  inp.value='';wrap.scrollTop=wrap.scrollHeight;
+  setTimeout(()=>{wrap.innerHTML+=`<div class="cm guest"><div class="cb">شكراً ✓</div><div class="ct">${now}</div></div>`;wrap.scrollTop=wrap.scrollHeight;},1000);
+}
+</script>
+</body>
+</html>
